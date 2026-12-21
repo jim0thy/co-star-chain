@@ -60,8 +60,8 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
-function actorRow(id) {
-  const li = el("li", "actor");
+/** An actor's headshot, or their initials until it loads (or if there isn't one). */
+function headshot(id) {
   const photo = el("span", "photo", graph.name(id).split(/\s+/).map((w) => w[0]).filter((c, i, a) => i === 0 || i === a.length - 1).join(""));
   photo.setAttribute("aria-hidden", "true");
   if (graph.photo(id)) {
@@ -70,7 +70,11 @@ function actorRow(id) {
     im.onload = () => photo.replaceChildren(im);
     im.src = `${IMG}w185${graph.photo(id)}`;
   }
-  li.append(photo, el("span", "name", graph.name(id)));
+  return photo;
+}
+function actorRow(id) {
+  const li = el("li", "actor");
+  li.append(headshot(id), el("span", "name", graph.name(id)));
   return li;
 }
 function linkRow(film, cls = "") {
@@ -119,8 +123,9 @@ function render() {
     const options = coStars(graph, puzzle, game);
     $("cast-label").textContent = options.length ? `Who from ${film.title} next?` : `Nobody new in ${film.title} leads anywhere. Step back and try another film.`;
     $("cast-list").replaceChildren(...options.map((id) => {
-      const b = el("button", "", graph.name(id));
+      const b = el("button");
       b.type = "button";
+      b.append(headshot(id), el("span", "", graph.name(id)));
       b.addEventListener("click", () => pick(id));
       const li = el("li");
       li.append(b);
