@@ -3,7 +3,7 @@
    and the films that join them filling in between. */
 
 /* Written by scripts/stamp.mjs: main.js checks it to spot a stale cached copy of this file. */
-:root { --release: "4ee925545e"; }
+:root { --release: "c07379cca9"; }
 
 /* ---------- intro: a link is drawn between the two words, as the player will ---------- */
 .wordmark .word { width: fit-content; }
@@ -65,9 +65,11 @@
 .chain .line { justify-self: center; align-self: stretch; width: 4px; background: var(--ink); }
 .chain .film-name { font-size: 0.95rem; color: var(--ink-dusk); line-height: 1.25; padding: 8px 0; }
 .chain .film-name b { color: var(--ink); font-weight: 650; }
+.chain .link:not(.gap) { grid-template-columns: var(--photo) 1fr auto; }
+.chain .poster-thumb { width: 52px; margin: 8px 0; background: #d5d3de; box-shadow: 0 4px 10px -5px rgb(29 23 41 / 0.6); }
 /* What's still missing. */
 .chain .gap .line { background: repeating-linear-gradient(var(--ink-dusk) 0 5px, transparent 5px 11px); }
-.solved .chain .photo { background: #b9e3cc; color: var(--good-ink); }
+.solved .chain :is(.photo, .poster-thumb) { background: #b9e3cc; color: var(--good-ink); }
 .solved .chain .line { background: var(--good-ink); }
 .solved .chain :is(.film-name, .film-name b) { color: var(--good-ink); }
 .chain.animate .new .line { transform-origin: top; animation: link-up 0.35s both; }

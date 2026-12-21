@@ -77,11 +77,25 @@ function actorRow(id) {
   li.append(headshot(id), el("span", "name", graph.name(id)));
   return li;
 }
+/** Put a film's poster in a .poster-thumb box, which stays blank if it doesn't load. */
+function addPoster(box, film) {
+  if (!film.poster) return;
+  const im = new Image();
+  im.alt = "";
+  im.onerror = () => im.remove();
+  im.src = `${IMG}w185${film.poster}`;
+  box.append(im);
+}
 function linkRow(film, cls = "") {
   const li = el("li", `link ${cls}`);
   const text = el("span", "film-name");
   if (film) text.append(el("b", "", film.title), ` (${film.year})`);
   li.append(el("span", "line"), text);
+  if (film) {
+    const poster = el("span", "poster-thumb");
+    addPoster(poster, film);
+    li.append(poster);
+  }
   return li;
 }
 
@@ -283,13 +297,7 @@ function renderResults() {
     const thumb = el("a", "poster-thumb");
     thumb.href = url; thumb.target = "_blank"; thumb.rel = "noopener"; thumb.tabIndex = -1;
     thumb.setAttribute("aria-hidden", "true");
-    if (film.poster) {
-      const im = new Image();
-      im.alt = "";
-      im.onerror = () => im.remove();
-      im.src = `${IMG}w185${film.poster}`;
-      thumb.append(im);
-    }
+    addPoster(thumb, film);
     li.append(review, thumb);
     return li;
   }));
