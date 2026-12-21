@@ -34,6 +34,15 @@ test("distances and routes count films", () => {
   assert.equal(shortestRoute(small, 1, 99), null);
 });
 
+test("the sample route goes through well-billed actors", () => {
+  const extras = Array.from({ length: 20 }, (_, i) => 100 + i);
+  const g = buildGraph([
+    { tmdb: 1, title: "Big", year: 2000, cast: [1, 3, ...extras, 2] },
+    { tmdb: 2, title: "Bigger", year: 2001, cast: [4, 3, ...extras, 2] },
+  ], {});
+  assert.equal(shortestRoute(g, 1, 4)[0].to, 3);
+});
+
 test("name a film, pick a co-star, reach the last actor", () => {
   let r = film(newGame(), "the heist");
   assert.equal(r.result, "link");

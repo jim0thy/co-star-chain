@@ -11,6 +11,7 @@ import { mulberry32, distances } from "./core.js";
 
 export const ACTOR_GAP = 40;
 export const MIN_WAYS = 3;
+const BILLED = 10; // cast places that count towards MIN_WAYS
 export const PREVIEW_COUNT = 7;
 
 const TOP = 4; // billing that counts as a leading part
@@ -28,9 +29,9 @@ export function stars(casts) {
 /** Films the shortest route should take: 3 on every third day, otherwise 2. */
 export const parFor = (n) => (((n % 3) + 3) % 3 === 0 ? 3 : 2);
 
-/** How many different actors link a and b in two films. */
+/** How many different actors link a and b in two films, counting only well-billed parts. */
 export function waysThrough(graph, a, b) {
-  const near = (id) => new Set(graph.filmsOf.get(id).flatMap((f) => f.cast));
+  const near = (id) => new Set(graph.filmsOf.get(id).flatMap((f) => f.cast.slice(0, BILLED)));
   const nb = near(b);
   return [...near(a)].filter((id) => id !== a && id !== b && nb.has(id)).length;
 }
