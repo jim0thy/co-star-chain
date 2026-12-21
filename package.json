@@ -1,0 +1,15 @@
+{
+  "name": "co-star-chain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily game: get from one actor to another through the films they share.",
+  "scripts": {
+    "start": "npx --yes serve -l 3000 .",
+    "test": "node --test test/*.test.mjs",
+    "stamp": "node scripts/stamp.mjs",
+    "fetch-casts": "node scripts/fetch-casts.mjs",
+    "build-puzzles": "node scripts/build-puzzles.mjs",
+    "sync-style": "node scripts/sync-style.mjs"
+  }
+}

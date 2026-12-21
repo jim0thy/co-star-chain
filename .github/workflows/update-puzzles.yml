@@ -1,0 +1,53 @@
+# Once a week, fetch casts for any films new to the Missing Vowels list or to TMDB's
+# most-voted films, then top the puzzles up to 4 weeks ahead and refresh PUZZLES.md.
+# Published puzzles never change; upcoming ones are dealt again if they're marked
+# "skip": true or if new films have changed their shortest route.
+#
+# Needs a repository secret called TMDB_TOKEN holding your TMDB API Read Access Token
+# (Settings > Secrets and variables > Actions > New repository secret).
+name: Update puzzles
+
+on:
+  schedule:
+    - cron: "23 6 * * 1" # Mondays, 06:23 UTC (after Missing Vowels' film update)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: update-puzzles
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch casts from TMDB
+        run: node scripts/fetch-casts.mjs
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      - name: Build puzzles
+        run: node scripts/build-puzzles.mjs
+      - name: Stamp a new release version
+        run: node scripts/stamp.mjs
+      - name: Test
+        run: npm test
+      - name: Commit and republish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
+            echo "Nothing new this week."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fetch new casts and build upcoming puzzles"
+          git push
+          # Pushes made by this workflow don't trigger a Pages build on their own.
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages isn't switched on yet."

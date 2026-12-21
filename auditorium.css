@@ -1,0 +1,396 @@
+/*
+  Auditorium: the shared design system for jim0thy.com's daily games.
+  Taken from Missing Movie Vowels. The page is the dark room, the puzzle is on the
+  silver screen, and the one button that matters is seat-velvet red.
+
+  Source of truth: jim0thy.github.io/ds/auditorium.css (specimen at jim0thy.com/ds/).
+  Each game keeps a copy next to its own style.css (`npm run sync-style` refreshes it)
+  and loads it first. Games restyle by overriding tokens, never by editing this copy.
+
+  Version 1
+*/
+
+/* ---------- tokens ---------- */
+:root {
+  color-scheme: dark;
+
+  /* The room */
+  --room: #2a2140;          /* auditorium aubergine */
+  --room-deep: #1f1830;     /* the back rows: inputs, sunk panels */
+  --raised: #342a4d;        /* a panel lifted off the room: hints, menus */
+  --raised-hi: #40355a;
+  --rule: #40355a;          /* outlines and dividers */
+  --text: #f1edf8;
+  --dusk: #a79dbf;          /* secondary text */
+  --dim: #7d7398;           /* placeholders, small print */
+
+  /* The screen */
+  --screen: #eef1f5;        /* silver screen */
+  --screen-glow: rgb(238 241 245 / 0.18);
+  --ink: #1d1729;           /* text on the screen */
+  --ink-dusk: #6b6480;      /* secondary text on the screen */
+
+  /* Action */
+  --accent: #b52a47;        /* seat-velvet crimson: one primary action per view */
+  --accent-hi: #c9375a;
+
+  /* Outcomes. The same four colours as the share grid's emoji. */
+  --good: #3fbf7f;          /* 🟩 right */
+  --near: #f5c451;          /* 🟨 close: right series, right decade, partly right */
+  --bad: #ff8a8a;           /* 🟥 wrong */
+  --skip: #eef1f5;          /* ⬜ skipped or given up */
+  --good-screen: #d9f5e6;   /* the screen, lit green, once solved */
+  --good-ink: #0f5132;
+  --near-screen: #fbeec6;
+  --near-ink: #6b4b00;
+  --bad-screen: #f8dcdf;
+  --bad-ink: #7a1f2e;
+
+  /* Type: two voices. The screen voice is the puzzle; the UI voice explains and controls. */
+  --screen-font: "Courier Prime", "Courier New", Courier, monospace;
+  --ui-font: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Scale (17px body). Steps of roughly a fourth. */
+  --t-small: 0.78rem;       /* credits */
+  --t-note: 0.9rem;         /* captions, notes */
+  --t-body: 1rem;
+  --t-lead: 1.15rem;        /* inputs, list titles */
+  --t-title: 1.75rem;       /* the intro line */
+
+  /* Shape. Radius grows with the size of the thing. */
+  --r-pip: 3px;
+  --r-screen: 6px;
+  --r-control: 10px;
+  --column: 560px;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { background: var(--room-deep); }
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--room) 0, var(--room) 600px, var(--room-deep) 1400px);
+  color: var(--text);
+  font: 17px/1.5 var(--ui-font);
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+button, input { font: inherit; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.app {
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) 16px 48px;
+}
+:is(.btn, a, button):focus-visible, input:focus-visible {
+  outline: 3px solid var(--screen);
+  outline-offset: 2px;
+}
+
+/* ---------- header: logo left, puzzle number right ---------- */
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 0 22px;
+}
+.logo {
+  margin: 0;
+  font-family: var(--screen-font);
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.puzzle-label { color: var(--dusk); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+/* The header only appears once the game starts. */
+body[data-screen="intro"] .top { display: none; }
+
+/* ---------- intro ---------- */
+.intro { padding-top: 28px; }
+/* The wordmark is the game's name, set in the screen voice, filling the column.
+   Each game animates it once, acting out its own mechanic. */
+.wordmark {
+  margin: 4px 0 0;
+  font-family: var(--screen-font);
+  font-weight: 700;
+  font-size: min(84px, calc((100vw - 32px) / 4.55)); /* a 7-letter word fills the column */
+  line-height: 0.92;
+  letter-spacing: 0.04em;
+  color: var(--screen);
+  text-shadow: 0 0 28px rgb(238 241 245 / 0.22);
+}
+.wordmark .word { display: block; }
+.intro-title {
+  font-size: var(--t-title);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 36px 0 12px;
+  max-width: 18ch;
+}
+.intro-text { color: var(--dusk); margin: 0 0 28px; max-width: 46ch; }
+.intro-text strong { color: var(--text); font-weight: 600; }
+.intro > .btn { width: 100%; }
+.intro .small-print { color: var(--dusk); font-size: var(--t-note); text-align: center; margin: 14px 0 0; }
+
+/* A note pinned above the game: previews, outages. */
+.notice {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--raised);
+  box-shadow: inset 3px 0 0 var(--near);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+/* ---------- the screen: one per view, holds the puzzle ---------- */
+.screen {
+  position: relative;
+  background: var(--screen);
+  color: var(--ink);
+  border-radius: var(--r-screen);
+  aspect-ratio: 2.39 / 1;   /* CinemaScope by default; a game may change it */
+  display: grid;
+  place-items: center;
+  padding: 16px 18px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.6) inset,
+    0 0 40px var(--screen-glow),
+    0 30px 80px -10px rgb(238 241 245 / 0.14);
+}
+.screen.solved { background: var(--good-screen); color: var(--good-ink); transition: background-color 0.2s; }
+.screen.flicker { animation: flicker 0.32s steps(1, end); }
+@keyframes flicker {
+  0% { background: #c9ccd3; }
+  25% { background: var(--screen); }
+  50% { background: #dfe2e8; }
+  75% { background: var(--screen); }
+}
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 2px 0;
+  color: var(--dusk);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- status row: progress left, clock or count right ---------- */
+.play-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.total { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.play-status .total { font-family: var(--screen-font); font-weight: 700; }
+
+/* ---------- pips: the progress is the share grid filling in ---------- */
+.pips, .squares { display: flex; gap: 5px; list-style: none; padding: 0; margin: 0; }
+.pips > *, .squares > * {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-pip);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+  transition: background-color 0.3s;
+}
+:is(.pips, .squares) > .correct { background: var(--good); box-shadow: none; }
+:is(.pips, .squares) > .near { background: var(--near); box-shadow: none; }
+:is(.pips, .squares) > .wrong { background: var(--bad); box-shadow: none; }
+:is(.pips, .squares) > .skipped { background: var(--skip); box-shadow: none; }
+.pips > .current { box-shadow: inset 0 0 0 2px var(--screen); }
+/* On the silver screen the empty squares need a darker outline. */
+.screen .squares > * { box-shadow: inset 0 0 0 1.5px #c4c0cf; }
+.screen .squares > .correct { background: #2ea86c; box-shadow: none; }
+.screen .squares > .near { background: #e9b730; box-shadow: none; }
+.screen .squares > .wrong { background: #e5606c; box-shadow: none; }
+.screen .squares > .skipped { background: #fff; }
+
+/* ---------- buttons ---------- */
+.btn {
+  border: 0;
+  border-radius: var(--r-control);
+  padding: 14px 22px;
+  font-weight: 650;
+  font-size: 1.02rem;
+  cursor: pointer;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s, transform 0.06s, box-shadow 0.15s;
+}
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); }
+.btn.primary:hover { background: var(--accent-hi); }
+.btn.quiet { background: transparent; color: var(--dusk); box-shadow: inset 0 0 0 1px var(--rule); }
+.btn.quiet:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--dusk); }
+.btn.wide { width: 100%; }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+/* ---------- guessing ---------- */
+.guess { margin-top: 22px; }
+.guess input {
+  width: 100%;
+  min-width: 0;
+  padding: 15px 16px;
+  font-size: var(--t-lead);
+  border-radius: var(--r-control);
+  border: 0;
+  background: var(--room-deep);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
+}
+.guess input::placeholder { color: var(--dim); }
+.guess input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--screen); }
+.guess input.wrong { box-shadow: inset 0 0 0 2px var(--bad); }
+.guess-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 10px; }
+/* Compact: input and buttons on one line, when the screen needs the height. */
+.guess.inline { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+.guess.inline input { padding: 13px 14px; font-size: var(--t-body); }
+.guess.inline .btn { padding: 13px 18px; }
+@media (max-width: 360px) {
+  .guess.inline { grid-template-columns: 1fr auto; }
+  .guess.inline .btn.quiet { grid-column: 1 / -1; }
+}
+
+/* Autocomplete. It opens upwards, because on a phone the keyboard is below. */
+.field { position: relative; min-width: 0; }
+.suggest {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--raised);
+  border-radius: var(--r-control);
+  box-shadow: 0 0 0 1px var(--rule), 0 -14px 30px -8px rgb(0 0 0 / 0.6);
+}
+.suggest li { padding: 9px 10px; border-radius: 7px; cursor: pointer; line-height: 1.25; }
+.suggest li:hover, .suggest li[aria-selected="true"] { background: var(--raised-hi); }
+.suggest .y { color: var(--dusk); font-size: 0.88rem; margin-left: 4px; }
+
+/* One line of response to the last thing the player did. */
+.feedback { min-height: 1.5em; margin: 14px 2px 0; color: var(--dusk); }
+.feedback.bad { color: var(--bad); }
+.feedback.near { color: var(--near); }
+.feedback.good { color: var(--good); }
+.feedback strong { color: var(--text); font-weight: 600; }
+
+/* A hint the game gives away as you go: a label, then the value once it's open. */
+.hints { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.hint { border-radius: 8px; padding: 8px 11px; box-shadow: inset 0 0 0 1px var(--rule); line-height: 1.25; min-width: 0; }
+.hint .k { display: block; font-size: 0.82rem; color: var(--dusk); }
+.hint .v { display: block; color: var(--dim); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hint.open { background: var(--raised); box-shadow: none; }
+.hint.open .v { color: var(--text); font-weight: 650; font-size: var(--t-body); }
+
+.shake { animation: shake 0.32s; }
+@keyframes shake {
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+/* ---------- results ---------- */
+/* The score goes up on the same screen the puzzle was on. */
+.result-screen { gap: 12px; align-content: center; }
+.score {
+  margin: 0;
+  font-family: var(--screen-font);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 13vw, 3.6rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.verdict { margin: 0; font-weight: 650; color: var(--ink-dusk); }
+/* When the screen stays on the puzzle at the end (a picture, a board), the score sits
+   under it on a line of its own instead. */
+.scoreline {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.scoreline .verdict { color: var(--dusk); }
+.result-screen .squares { justify-content: center; flex-wrap: wrap; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 20px;
+}
+.stats dt { color: var(--dusk); font-size: 0.85rem; }
+.stats dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.share-msg { min-height: 1.4em; margin: 10px 0 0; color: var(--dusk); font-size: var(--t-note); text-align: center; white-space: pre-line; }
+
+.list-title { font-size: var(--t-lead); font-weight: 700; margin: 30px 0 2px; }
+.list-note { color: var(--dusk); font-size: 0.88rem; margin: 0 0 8px; }
+
+/* A film row, as Letterboxd shows a review: outcome, title and year, details; poster right. */
+.result-list { list-style: none; padding: 0; margin: 0; }
+.result-list > li {
+  display: grid;
+  grid-template-columns: 1fr 68px;
+  gap: 16px;
+  align-items: start;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.result-list .review > * { margin: 0; }
+.result-list .outcome { display: flex; align-items: center; gap: 9px; }
+.result-list .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--good); flex: none; }
+.result-list .near .dot { background: var(--near); }
+.result-list .wrong .dot { background: var(--bad); }
+.result-list .skipped .dot { background: var(--skip); }
+.result-list .clue-small {
+  font-family: var(--screen-font);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  color: var(--dusk);
+  overflow-wrap: anywhere;
+}
+.result-list .review > .film { margin-top: 12px; line-height: 1.25; }
+.result-list .title { color: var(--text); font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+.result-list .title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.result-list .year { color: var(--dusk); font-size: var(--t-body); font-weight: 400; white-space: nowrap; }
+.result-list .review > .detail { margin-top: 6px; color: var(--dusk); font-size: 0.95rem; }
+.result-list .review > .time { margin-top: 8px; color: var(--dusk); font-size: var(--t-note); }
+
+/* Posters: 2:3, small radius, sit slightly above the room. */
+.poster-thumb {
+  display: block;
+  width: 68px;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--room-deep);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px -6px rgb(0 0 0 / 0.6);
+}
+.poster-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.next { color: var(--dusk); margin: 24px 0 0; text-align: center; }
+.next span { color: var(--text); font-variant-numeric: tabular-nums; }
+.credit { color: var(--dim); font-size: var(--t-small); text-align: center; margin: 18px auto 0; max-width: 42ch; }
+.credit a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
