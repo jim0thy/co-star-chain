@@ -26,7 +26,7 @@ After changing any site file, run `npm run stamp` so browsers don't mix old and 
 
 ## How the puzzles are made
 
-- `scripts/fetch-casts.mjs` keeps `data/casts.json`: the films in the Missing Vowels list (marked `core`) plus TMDB's most-voted films, 2,000 in all, with up to 40 cast members each. The repo starts with Cast Wall's data, which has the core films and only their top 10 cast. The first run of the fetch replaces that with the full casts.
+- `scripts/fetch-casts.mjs` keeps `data/casts.json`: the films in the Missing Vowels list (marked `core`) plus TMDB's most-voted films, 2,000 in all, with up to 40 cast members each and TMDB's star rating. The repo starts with Cast Wall's data, which has the core films and only their top 10 cast. The first run of the fetch replaces that with the full casts.
 - `scripts/build-puzzles.mjs` keeps `src/puzzles.js` 4 weeks ahead and writes [PUZZLES.md](PUZZLES.md), the upcoming puzzles with a shortest route for each. It also writes `src/previews.js` and `src/graph.js`, the slim cast data the browser uses.
 - The two actors always come from those with at least 4 leading (top 4) parts in live-action core films. Every third day needs 3 films; the rest need 2, with at least 3 different actors who'd link them. An actor rests for 40 days after appearing. The rules are in `src/generate.js`.
 

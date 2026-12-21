@@ -1,7 +1,8 @@
 // Fill data/casts.json with film casts from TMDB: every film in the Missing Vowels list,
 // plus TMDB's most-voted films, so the links players think of are accepted.
 //
-// Only films not already stored in full are fetched, so a weekly run is quick.
+// Only films not already stored in full are fetched, so a weekly run is quick. Star ratings
+// (TMDB's, out of 5) are brought up to date for every film each time.
 //
 //   TMDB_TOKEN=your_read_access_token node scripts/fetch-casts.mjs [options]
 //   (or TMDB_API_KEY=your_v3_api_key)
@@ -62,6 +63,9 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
+/** TMDB's rating out of 10 as stars out of 5, to one decimal place. */
+export const starsFrom = (average) => Math.round(average * 5) / 10;
+
 /** TMDB's most-voted films, most votes first, leaving out documentaries. */
 async function mostVoted(count) {
   const out = [];
@@ -70,7 +74,7 @@ async function mostVoted(count) {
       sort_by: "vote_count.desc", include_adult: "false", without_genres: String(DOCUMENTARY), page: String(page),
     });
     out.push(...results.filter((r) => r.release_date).map((r) => ({
-      tmdb: r.id, title: r.title, year: Number(r.release_date.slice(0, 4)), poster: r.poster_path,
+      tmdb: r.id, title: r.title, year: Number(r.release_date.slice(0, 4)), poster: r.poster_path, stars: starsFrom(r.vote_average),
     })));
     if (page >= total_pages) break;
   }
@@ -105,7 +109,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const core = (await loadFilms(opt("films"))).filter((f) => f.tmdb && !f.retired);
   const coreIds = new Set(core.map((f) => f.tmdb));
   const total = Number(opt("total") ?? 2000);
-  const extra = (await mostVoted(total)).filter((f) => !coreIds.has(f.tmdb)).slice(0, Math.max(0, total - core.length));
+  const voted = await mostVoted(total);
+  const extra = voted.filter((f) => !coreIds.has(f.tmdb)).slice(0, Math.max(0, total - core.length));
   const all = [...core, ...extra];
   const todo = all.filter((f) => process.argv.includes("--refresh-all") || !have.get(f.tmdb)?.full);
   console.log(`${core.length} core films and ${extra.length} more; ${todo.length} to fetch.`);
@@ -116,6 +121,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     } catch (e) { failed++; console.warn(`Skipped ${f.title}: ${e.message}`); return null; }
   });
   for (const f of fetched) if (f) have.set(f.tmdb, f);
+  // The core list wins, so a film shows the same rating here as in Missing Vowels.
+  for (const f of [...voted, ...core]) if (f.stars && have.has(f.tmdb)) have.get(f.tmdb).stars = f.stars;
   // A film that joins the core list after being fetched as an extra keeps its cast.
   for (const f of have.values()) if (coreIds.has(f.tmdb)) f.core = true;
   // Films already stored are kept, even if they drop off TMDB's list.
