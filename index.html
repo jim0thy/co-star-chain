@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-v="7f667d6fb0">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Co-Star Chain: a daily film link puzzle</title>
+  <meta name="description" content="Two actors who've never shared a film. Link them through their co-stars in as few films as you can. A new pair every day." />
+  <meta name="theme-color" content="#2a2140" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%232a2140'/><g fill='none' stroke='%23eef1f5' stroke-width='7'><rect x='8' y='22' width='28' height='20' rx='10'/><rect x='28' y='22' width='28' height='20' rx='10'/></g></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://image.tmdb.org" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Schibsted+Grotesk:wght@400..700&display=swap" />
+  <link rel="stylesheet" href="auditorium.css?v=" />
+  <link rel="stylesheet" href="style.css?v=" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <span class="logo">CO-STAR CHAIN</span>
+      <span id="puzzle-label" class="puzzle-label"></span>
+    </header>
+
+    <main>
+      <!-- Intro -->
+      <section id="screen-intro" class="screen-view intro" hidden>
+        <h1 class="wordmark" aria-label="Co-Star Chain"><span aria-hidden="true"><span class="word">CO-STAR</span><span class="word">CHAIN</span></span></h1>
+
+        <h2 class="intro-title">Two actors who've never shared a film.</h2>
+        <p class="intro-text">Link them through their co-stars. Name a <strong>film</strong> the first actor is in, pick a <strong>co-star</strong> from its cast, then name one of <em>their</em> films, until you reach the second actor. You have <strong>eight takes</strong>, and every film uses one, right or wrong. Fewest takes wins.</p>
+        <p id="preview-note" class="notice" hidden></p>
+        <button id="start-btn" class="btn primary">Start today's chain</button>
+        <p class="small-print">A new pair every evening at 9pm.</p>
+      </section>
+
+      <!-- Play -->
+      <section id="screen-play" class="screen-view play" hidden>
+        <div class="play-status">
+          <ol id="takes" class="pips" aria-label="Your takes"></ol>
+          <span id="shortest" class="total"></span>
+        </div>
+
+        <div id="board" class="screen board">
+          <ol id="chain" class="chain"></ol>
+        </div>
+
+        <p id="toast" class="feedback" aria-live="polite"></p>
+
+        <form id="film-form" class="guess" autocomplete="off">
+          <label id="film-label" for="film" class="ask"></label>
+          <div class="ask-row">
+            <div class="field">
+              <input id="film" type="text" placeholder="Film title" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"
+                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" />
+              <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+            </div>
+            <button type="submit" class="btn primary">Play</button>
+          </div>
+        </form>
+
+        <div id="cast" class="cast" hidden>
+          <p id="cast-label" class="ask"></p>
+          <ul id="cast-list" class="cast-list" aria-labelledby="cast-label"></ul>
+        </div>
+
+        <div id="play-actions" class="play-actions">
+          <button id="back-btn" type="button" class="btn quiet">Step back</button>
+          <button id="give-up-btn" type="button" class="btn quiet">Give up</button>
+        </div>
+
+        <!-- Results, shown under the chain once the game is over -->
+        <div id="results" class="results" hidden>
+          <div class="scoreline">
+            <p id="score" class="score"></p>
+            <p id="verdict" class="verdict"></p>
+          </div>
+          <button id="share-btn" class="btn primary wide">Share result</button>
+          <p id="share-msg" class="share-msg" aria-live="polite"></p>
+          <h2 id="route-title" class="list-title"></h2>
+          <ol id="route" class="result-list"></ol>
+          <p class="next">Next chain in <span id="countdown"></span></p>
+          <p class="credit">Film data and photos from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This game uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="src/main.js?v="></script>
+</body>
+</html>
