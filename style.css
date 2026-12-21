@@ -3,7 +3,7 @@
    and the films that join them filling in between. */
 
 /* Written by scripts/stamp.mjs: main.js checks it to spot a stale cached copy of this file. */
-:root { --release: "c07379cca9"; }
+:root { --release: "afa2c35653"; }
 
 /* ---------- intro: a link is drawn between the two words, as the player will ---------- */
 .wordmark .word { width: fit-content; }
@@ -63,16 +63,35 @@
 /* A film: the line between two actors, with its title beside it. */
 .chain .link { min-height: 50px; }
 .chain .line { justify-self: center; align-self: stretch; width: 4px; background: var(--ink); }
-.chain .film-name { font-size: 0.95rem; color: var(--ink-dusk); line-height: 1.25; padding: 8px 0; }
-.chain .film-name b { color: var(--ink); font-weight: 650; }
-.chain .link:not(.gap) { grid-template-columns: var(--photo) 1fr auto; }
-.chain .poster-thumb { width: 52px; margin: 8px 0; background: #d5d3de; box-shadow: 0 4px 10px -5px rgb(29 23 41 / 0.6); }
+.chain .link:not(.gap) { grid-template-columns: var(--photo) minmax(0, 1fr) auto; }
+.chain .review { padding: 12px 0; }
+.chain .review > * { margin: 0; }
+.chain .film { line-height: 1.25; }
+.chain .title { color: inherit; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
+.chain a.title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chain .year { color: var(--ink-dusk); white-space: nowrap; }
+.chain .poster-thumb { margin: 12px 0; background: #d5d3de; box-shadow: 0 4px 10px -5px rgb(29 23 41 / 0.6); }
 /* What's still missing. */
 .chain .gap .line { background: repeating-linear-gradient(var(--ink-dusk) 0 5px, transparent 5px 11px); }
 .solved .chain :is(.photo, .poster-thumb) { background: #b9e3cc; color: var(--good-ink); }
 .solved .chain .line { background: var(--good-ink); }
-.solved .chain :is(.film-name, .film-name b) { color: var(--good-ink); }
+.solved .chain .year { color: var(--good-ink); }
 .chain.animate .new .line { transform-origin: top; animation: link-up 0.35s both; }
+
+/* Five stars, filled in proportion to the rating, then the number. (Same as Missing Movie
+   Vowels, with darker stars on the silver screen.) */
+.review > .rating { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; color: var(--dusk); font-size: 0.95rem; }
+.chain .review > .rating { margin-top: 6px; color: var(--ink-dusk); }
+.stars { --star: #f5c451; --star-off: #4a3f66; position: relative; font-size: 1.05rem; letter-spacing: 2px; line-height: 1; color: var(--star-off); }
+.stars::before { content: "★★★★★"; position: absolute; inset: 0 auto 0 0; width: var(--fill); overflow: hidden; white-space: nowrap; color: var(--star); }
+.chain .stars { --star: #c07a00; --star-off: #cbc7d6; }
+.solved .chain .stars { --star-off: #a9d6bd; }
+.solved .chain .review > .rating { color: var(--good-ink); }
+@media (max-width: 350px) {
+  .chain { --photo: 44px; }
+  .chain > li { gap: 10px; }
+  .chain .poster-thumb { width: 48px; }
+}
 
 /* ---------- playing a film, picking a co-star ---------- */
 .feedback { margin-top: 12px; }

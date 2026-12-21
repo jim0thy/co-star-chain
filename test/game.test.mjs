@@ -7,7 +7,7 @@ import {
 } from "../src/core.js";
 import { stars, extendPuzzles, parFor, waysThrough, ACTOR_GAP, MIN_WAYS } from "../src/generate.js";
 import { slimGraph } from "../scripts/build-puzzles.mjs";
-import { entryFor } from "../scripts/fetch-casts.mjs";
+import { entryFor, starsFrom } from "../scripts/fetch-casts.mjs";
 import { currentVersion, computeVersion } from "../scripts/stamp.mjs";
 import { PUZZLES } from "../src/puzzles.js";
 import { PREVIEWS } from "../src/previews.js";
@@ -117,6 +117,11 @@ test("fetched casts are in billing order with each person once", () => {
   }, true);
   assert.deepEqual(e.cast, [[1, "A", "/a.jpg"], [2, "B", null]]);
   assert.ok(e.animated && e.core && e.full);
+});
+
+test("ratings are stars out of 5", () => {
+  assert.equal(starsFrom(8.4), 4.2);
+  assert.equal(starsFrom(7.253), 3.6);
 });
 
 test("dates: 9pm switches to the next puzzle", () => {

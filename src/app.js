@@ -77,7 +77,36 @@ function actorRow(id) {
   li.append(headshot(id), el("span", "name", graph.name(id)));
   return li;
 }
-/** Put a film's poster in a .poster-thumb box, which stays blank if it doesn't load. */
+/**
+ * A film as Missing Movie Vowels shows it: title and year, star rating, any extra line;
+ * poster on the right. Returns [details, poster]; a poster that doesn't load stays blank.
+ */
+function filmDetails(film, { linked, detail } = {}) {
+  const link = (cls, text) => {
+    const e = el(linked ? "a" : "span", cls, text);
+    if (linked) { e.href = `https://letterboxd.com/tmdb/${film.tmdb}/`; e.target = "_blank"; e.rel = "noopener"; }
+    return e;
+  };
+  const review = el("div", "review");
+  const name = el("p", "film");
+  name.append(link("title", film.title), " ", el("span", "year", film.year));
+  review.append(name);
+  if (film.stars) {
+    const rating = el("p", "rating");
+    rating.setAttribute("role", "img");
+    rating.setAttribute("aria-label", `Rated ${film.stars.toFixed(1)} out of 5 on TMDB`);
+    const stars = el("span", "stars", "★★★★★");
+    stars.style.setProperty("--fill", `${(film.stars / 5) * 100}%`);
+    rating.append(stars, film.stars.toFixed(1));
+    review.append(rating);
+  }
+  if (detail) review.append(el("p", "detail", detail));
+  const poster = link("poster-thumb");
+  if (linked) poster.tabIndex = -1;
+  poster.setAttribute("aria-hidden", "true");
+  addPoster(poster, film);
+  return [review, poster];
+}
 function addPoster(box, film) {
   if (!film.poster) return;
   const im = new Image();
@@ -88,14 +117,9 @@ function addPoster(box, film) {
 }
 function linkRow(film, cls = "") {
   const li = el("li", `link ${cls}`);
-  const text = el("span", "film-name");
-  if (film) text.append(el("b", "", film.title), ` (${film.year})`);
-  li.append(el("span", "line"), text);
-  if (film) {
-    const poster = el("span", "poster-thumb");
-    addPoster(poster, film);
-    li.append(poster);
-  }
+  li.append(el("span", "line"));
+  // Films only link to Letterboxd once the game is over: its cast lists would give answers away.
+  if (film) li.append(...filmDetails(film, { linked: game.finished }));
   return li;
 }
 
@@ -285,20 +309,8 @@ function renderResults() {
   const same = game.solved && route.every((s) => mine.has(s.film));
   $("route-title").hidden = $("route").hidden = same;
   $("route").replaceChildren(...route.map((s) => {
-    const film = graph.films.get(s.film);
-    const url = `https://letterboxd.com/tmdb/${film.tmdb}/`;
     const li = el("li");
-    const review = el("div", "review");
-    const p = el("p", "film");
-    const a = el("a", "title", film.title);
-    a.href = url; a.target = "_blank"; a.rel = "noopener";
-    p.append(a, " ", el("span", "year", film.year));
-    review.append(p, el("p", "detail", `${graph.name(s.from)} with ${graph.name(s.to)}`));
-    const thumb = el("a", "poster-thumb");
-    thumb.href = url; thumb.target = "_blank"; thumb.rel = "noopener"; thumb.tabIndex = -1;
-    thumb.setAttribute("aria-hidden", "true");
-    addPoster(thumb, film);
-    li.append(review, thumb);
+    li.append(...filmDetails(graph.films.get(s.film), { linked: true, detail: `${graph.name(s.from)} with ${graph.name(s.to)}` }));
     return li;
   }));
   startCountdown();

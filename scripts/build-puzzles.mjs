@@ -33,6 +33,7 @@ export function slimGraph(casts) {
     for (const [id, name, photo] of cast) ACTORS[id] ??= photo ? [name, photo] : [name];
     const slim = { tmdb: f.tmdb, title: f.title, year: f.year };
     if (f.alts) slim.alts = f.alts;
+    if (f.stars) slim.stars = f.stars;
     if (f.poster) slim.poster = f.poster;
     if (f.animated) slim.animated = true;
     slim.cast = cast.map(([id]) => id);
