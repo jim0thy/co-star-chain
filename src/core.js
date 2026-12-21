@@ -146,13 +146,15 @@ export function distances(graph, from, max = Infinity) {
 
 /**
  * The best-known shortest route from a to b: [{ film, from, to }], or null if there isn't
- * one. "Best-known" means its most obscure film is as famous as possible, with cartoons last:
- * voice parts make a dull answer.
+ * one. Each step costs more the more obscure the film and the further down its cast the
+ * two actors are, and the route's worst step is kept as cheap as possible. Cartoons come
+ * last: voice parts make a dull answer.
  */
 export function shortestRoute(graph, a, b) {
   const dist = distances(graph, b);
   if (!dist.has(a)) return null;
-  const rank = (f) => f.rank + (f.animated ? graph.list.length : 0);
+  const BILLING = 60; // one place down the cast list is as bad as this many films down the list
+  const cost = (f, x, y) => f.rank + BILLING * Math.max(f.cast.indexOf(x), f.cast.indexOf(y)) + (f.animated ? 2 * graph.list.length : 0);
   const memo = new Map([[b, { worst: -1, steps: [] }]]);
   const best = (id) => {
     if (memo.has(id)) return memo.get(id);
@@ -160,7 +162,7 @@ export function shortestRoute(graph, a, b) {
     for (const f of graph.filmsOf.get(id)) for (const next of f.cast) {
       if (dist.get(next) !== dist.get(id) - 1) continue;
       const rest = best(next);
-      const worst = Math.max(rank(f), rest.worst);
+      const worst = Math.max(cost(f, id, next), rest.worst);
       if (!out || worst < out.worst) out = { worst, steps: [{ film: f.tmdb, from: id, to: next }, ...rest.steps] };
     }
     memo.set(id, out);
