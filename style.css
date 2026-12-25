@@ -3,7 +3,7 @@
    and the films that join them filling in between. */
 
 /* Written by scripts/stamp.mjs: main.js checks it to spot a stale cached copy of this file. */
-:root { --release: "857cc72d2d"; }
+:root { --release: "d80da21b8e"; }
 
 /* ---------- intro: a link is drawn between the two words, as the player will ---------- */
 .wordmark .word { width: fit-content; }
