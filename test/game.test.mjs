@@ -7,7 +7,7 @@ import {
 } from "../src/core.js";
 import { stars, extendPuzzles, parFor, waysThrough, ACTOR_GAP, MIN_WAYS } from "../src/generate.js";
 import { slimGraph } from "../scripts/build-puzzles.mjs";
-import { entryFor, starsFrom } from "../scripts/fetch-casts.mjs";
+import { entryFor, starsFrom, starFilms } from "../scripts/fetch-casts.mjs";
 import { currentVersion, computeVersion } from "../scripts/stamp.mjs";
 import { PUZZLES } from "../src/puzzles.js";
 import { PREVIEWS } from "../src/previews.js";
@@ -119,6 +119,17 @@ test("fetched casts are in billing order with each person once", () => {
   assert.ok(e.animated && e.core && e.full);
 });
 
+test("the stars' other films need fewer votes if they're recent", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const c = (id, release_date, vote_count, more = {}) => ({ id, title: `F${id}`, release_date, vote_count, vote_average: 7, genre_ids: [18], character: "Mike", ...more });
+  const kept = starFilms([
+    c(1, "2025-12-25", 60), c(2, "2025-12-25", 40), c(3, "2005-01-01", 60), c(4, "2005-01-01", 900),
+    c(5, "2005-01-01", 900, { character: "Self" }), c(6, "2005-01-01", 900, { genre_ids: [99] }), c(7, "2027-06-01", 900), c(8, "", 900),
+    c(9, "2005-01-01", 900, { character: "Himself (archive footage)" }),
+  ], now);
+  assert.deepEqual(kept.map((f) => f.tmdb), [1, 4]);
+});
+
 test("ratings are stars out of 5", () => {
   assert.equal(starsFrom(8.4), 4.2);
   assert.equal(starsFrom(7.253), 3.6);
@@ -145,9 +156,12 @@ test("src/graph.js matches data/casts.json, and every cast member has a name", (
 
 test("puzzles are numbered in order and can be solved within the takes", () => {
   PUZZLES.forEach((p, i) => assert.equal(p.n, i + 1));
+  // A newly added film can turn out to join a pair that's already been played, and published
+  // puzzles never change, so only upcoming ones must need at least 2 films.
+  const upcoming = dayNumber(new Date().toISOString().slice(0, 10)) + 2;
   for (const p of [...PUZZLES, ...PREVIEWS]) {
     const n = shortestRoute(graph, p.a, p.b)?.length;
-    assert.ok(n >= 2 && n <= 4, `${p.n}: ${n}`);
+    assert.ok(n >= (p.n > 0 && p.n < upcoming ? 1 : 2) && n <= 4, `${p.n}: ${n}`);
   }
 });
 

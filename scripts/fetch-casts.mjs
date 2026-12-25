@@ -1,5 +1,6 @@
 // Fill data/casts.json with film casts from TMDB: every film in the Missing Vowels list,
-// plus TMDB's most-voted films, so the links players think of are accepted.
+// plus TMDB's most-voted films, plus the other films of the stars the puzzles are built
+// from, so the links players think of are accepted.
 //
 // Only films not already stored in full are fetched, so a weekly run is quick. Star ratings
 // (TMDB's, out of 5) are brought up to date for every film each time.
@@ -9,7 +10,7 @@
 //
 // Options:
 //   --films PATH|URL   the core film list (default: Missing Vowels' src/films.js on GitHub)
-//   --total N          films to hold in all (default 2000)
+//   --total N          core and most-voted films to hold (default 2000), before the stars' others
 //   --refresh-all      fetch every film again
 //
 // Behind an HTTPS proxy, run with NODE_USE_ENV_PROXY=1 (Node >= 22.21).
@@ -18,10 +19,14 @@ import { readFile, writeFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { stars } from "../src/generate.js";
 
 const FILMS_URL = "https://raw.githubusercontent.com/jim0thy/movie-missing-vowels/main/src/films.js";
 const DATA = new URL("../data/casts.json", import.meta.url);
 export const DEPTH = 40; // cast members stored per film
+const STAR_FILM_DEPTH = 15; // and for the stars' other films, to keep the download small
+// Votes one of the stars' other films needs. Recent films haven't had time to collect many.
+const STAR_FILM_VOTES = 500, RECENT_VOTES = 50, RECENT_YEARS = 3;
 const ANIMATION = 16, DOCUMENTARY = 99; // TMDB genre ids
 
 const token = process.env.TMDB_TOKEN;
@@ -81,11 +86,25 @@ async function mostVoted(count) {
   return out;
 }
 
+/**
+ * The films worth having from a star's TMDB credits: parts they played (not appearances
+ * as themselves) in released, feature films with enough votes.
+ */
+export function starFilms(credits, now = new Date()) {
+  const today = now.toISOString().slice(0, 10);
+  const recent = `${now.getFullYear() - RECENT_YEARS}${today.slice(4)}`;
+  return credits.filter((c) => c.release_date && c.release_date <= today && !c.adult && !c.video
+    && !c.genre_ids?.includes(DOCUMENTARY)
+    && !/^(him|her|them)?self\b/i.test(c.character ?? "")
+    && c.vote_count >= (c.release_date >= recent ? RECENT_VOTES : STAR_FILM_VOTES))
+    .map((c) => ({ tmdb: c.id, title: c.title, year: Number(c.release_date.slice(0, 4)), poster: c.poster_path, stars: starsFrom(c.vote_average), votes: c.vote_count }));
+}
+
 /** A film with its cast as [id, name, photo], in billing order, each person once. */
-export function entryFor(film, data, core) {
+export function entryFor(film, data, core, depth = DEPTH) {
   const seen = new Set();
   const cast = (data.credits?.cast ?? []).slice().sort((a, b) => a.order - b.order)
-    .filter((c) => !seen.has(c.id) && seen.add(c.id)).slice(0, DEPTH);
+    .filter((c) => !seen.has(c.id) && seen.add(c.id)).slice(0, depth);
   const entry = { tmdb: film.tmdb, title: film.title, year: film.year };
   if (film.alts?.length) entry.alts = film.alts;
   if (film.poster) entry.poster = film.poster;
@@ -114,19 +133,33 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const all = [...core, ...extra];
   const todo = all.filter((f) => process.argv.includes("--refresh-all") || !have.get(f.tmdb)?.full);
   console.log(`${core.length} core films and ${extra.length} more; ${todo.length} to fetch.`);
-  let failed = 0;
-  const fetched = await mapLimit(todo, 8, async (f) => {
-    try {
-      return entryFor(f, await tmdb(`movie/${f.tmdb}`, { append_to_response: "credits" }), coreIds.has(f.tmdb));
-    } catch (e) { failed++; console.warn(`Skipped ${f.title}: ${e.message}`); return null; }
+  let failed = 0, added = 0;
+  const fetchAll = async (films, depth) => {
+    const fetched = await mapLimit(films, 8, async (f) => {
+      try {
+        return entryFor(f, await tmdb(`movie/${f.tmdb}`, { append_to_response: "credits" }), coreIds.has(f.tmdb), depth);
+      } catch (e) { failed++; console.warn(`Skipped ${f.title}: ${e.message}`); return null; }
+    });
+    for (const f of fetched) if (f) { have.set(f.tmdb, f); added++; }
+  };
+  await fetchAll(todo, DEPTH);
+
+  // The stars' other films, most-voted first (the game takes the list to be in rough order of fame).
+  const people = stars([...have.values()]);
+  const credits = await mapLimit(people, 8, async (id) => {
+    try { return starFilms((await tmdb(`person/${id}/movie_credits`)).cast ?? []); } catch (e) { failed++; console.warn(`Skipped actor ${id}: ${e.message}`); return []; }
   });
-  for (const f of fetched) if (f) have.set(f.tmdb, f);
+  const others = [...new Map(credits.flat().map((f) => [f.tmdb, f])).values()].sort((a, b) => b.votes - a.votes);
+  const missing = others.filter((f) => !have.has(f.tmdb));
+  console.log(`${people.length} stars have ${others.length} films; ${missing.length} to fetch.`);
+  await fetchAll(missing, STAR_FILM_DEPTH);
+
   // The core list wins, so a film shows the same rating here as in Missing Vowels.
-  for (const f of [...voted, ...core]) if (f.stars && have.has(f.tmdb)) have.get(f.tmdb).stars = f.stars;
+  for (const f of [...others, ...voted, ...core]) if (f.stars && have.has(f.tmdb)) have.get(f.tmdb).stars = f.stars;
   // A film that joins the core list after being fetched as an extra keeps its cast.
   for (const f of have.values()) if (coreIds.has(f.tmdb)) f.core = true;
   // Films already stored are kept, even if they drop off TMDB's list.
   await writeFile(DATA, serialise([...have.values()]));
-  console.log(`Wrote ${have.size} films to data/casts.json (${fetched.filter(Boolean).length} fetched, ${failed} failed).`);
-  if (failed > todo.length / 10) process.exit(1);
+  console.log(`Wrote ${have.size} films to data/casts.json (${added} fetched, ${failed} failed).`);
+  if (failed > (todo.length + people.length + missing.length) / 10) process.exit(1);
 }
