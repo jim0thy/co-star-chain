@@ -3,7 +3,7 @@
 //   a, b: TMDB person ids of the first and last actor
 //   par:  films in the shortest route when it was built
 export const PUZZLES = [
-  {"n":1,"a":134,"b":7399,"par":2},
+  {"n":1,"a":131,"b":8784,"par":2},
   {"n":2,"a":205,"b":27428,"par":2},
   {"n":3,"a":65731,"b":4,"par":3},
   {"n":4,"a":17288,"b":1397778,"par":2},

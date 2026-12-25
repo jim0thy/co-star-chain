@@ -9,7 +9,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
-const FILES = ["index.html", "auditorium.css", "style.css", "src/main.js", "src/app.js", "src/core.js", "src/puzzles.js", "src/previews.js", "src/graph.js"];
+const FILES = ["index.html", "auditorium.css", "style.css", "src/main.js", "src/app.js", "src/core.js", "src/puzzles.js", "src/previews.js", "src/graph.js", "src/festive.js"];
 const unstamp = (s) => s.replace(/\?v=[\w-]+/g, "?v=").replace(/data-v="[\w-]*"/, 'data-v=""').replace(/--release: "[\w-]*"/, '--release: ""');
 
 export async function computeVersion() {
