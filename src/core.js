@@ -1,7 +1,7 @@
 // Pure game logic shared by the browser app, the scripts and the tests.
 
 /** Puzzle #1. Puzzles are built ahead from this date; change it only before launch. */
-export const LAUNCH = "2026-12-28";
+export const LAUNCH = "2026-12-26";
 
 /** Each day's puzzle starts at 9pm the evening before, in the player's local time. */
 export const RESET_HOUR = 21;

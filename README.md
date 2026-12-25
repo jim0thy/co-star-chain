@@ -34,6 +34,10 @@ After changing any site file, run `npm run stamp` so browsers don't mix old and 
 
 Puzzle #1 is `LAUNCH` in `src/core.js`.
 
+## Christmas and New Year
+
+`src/festive.js` puts up decorations from 23 to 26 December and from 9pm on New Year's Eve to 9pm on New Year's Day. It's shared with the home page and the other games, so keep the copies identical. Add `?festive` or `?festive=newyear` to the address to preview them.
+
 ## Updating
 
 `.github/workflows/update-puzzles.yml` runs every Monday (and by hand from the Actions tab). It needs a repository secret called `TMDB_TOKEN` holding your TMDB API Read Access Token (Settings → Secrets and variables → Actions).

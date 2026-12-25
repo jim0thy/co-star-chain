@@ -9,6 +9,8 @@ const {
   newGame, chain, pending, reached, playFilm, coStars, pickCoStar, stepBack, giveUp, markOf, shareText, MAX_TAKES,
 } = await import(`./core.js${v}`);
 
+const festive = await import(`./festive.js${v}`);
+
 const $ = (id) => document.getElementById(id);
 const STORAGE_PREFIX = "co-star-chain:";
 const IMG = "https://image.tmdb.org/t/p/";
@@ -32,6 +34,10 @@ if (!puzzle && PREVIEWS.length) {
 }
 const route = puzzle && shortestRoute(graph, puzzle.a, puzzle.b);
 $("puzzle-label").textContent = puzzle ? label : "";
+
+// ---- Christmas and New Year (?festive or ?festive=newyear previews the decorations) ----
+const theme = festive.festiveTheme();
+if (theme) festive.decorate({ theme, caps: ["#board", ".btn.primary"], hat: ".wordmark .word" });
 
 // ---- saved progress ----
 function load() {
@@ -204,6 +210,10 @@ function play(text) {
   else if (result === "wrong") toast(`${from} isn't in ${film.title}. ${left} left.`, "bad");
   else toast(`Yes, ${from} is in ${film.title}. ${left} left.`, "good");
   update(next);
+  // Sparkles from the film just linked (only while the decorations are up).
+  if (result === "link" || result === "solved") {
+    requestAnimationFrame(() => festive.celebrate(result === "solved" ? $("board") : $("chain").querySelector(".new"), { big: result === "solved" }));
+  }
   if (result === "wrong") {
     $("board").classList.remove("shake");
     void $("board").offsetWidth;
