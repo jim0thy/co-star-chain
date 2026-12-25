@@ -5,7 +5,7 @@ import {
   buildGraph, distances, shortestRoute, newGame, playFilm, pending, reached, coStars, pickCoStar, stepBack,
   giveUp, chain, shareText, dayNumber, dateOfPuzzle, puzzleDateKey, suggestFilms, LAUNCH, MAX_TAKES,
 } from "../src/core.js";
-import { stars, extendPuzzles, parFor, waysThrough, ACTOR_GAP, MIN_WAYS } from "../src/generate.js";
+import { stars, extendPuzzles, isHard, waysThrough, ACTOR_GAP, MIN_WAYS } from "../src/generate.js";
 import { slimGraph } from "../scripts/build-puzzles.mjs";
 import { entryFor, starsFrom, starFilms } from "../scripts/fetch-casts.mjs";
 import { currentVersion, computeVersion } from "../scripts/stamp.mjs";
@@ -165,15 +165,29 @@ test("puzzles are numbered in order and can be solved within the takes", () => {
   }
 });
 
-test("new puzzles hit the day's length, have several ways through and rest their actors", () => {
+test("new puzzles take 2 films, have several ways through and rest their actors", () => {
   const dealt = extendPuzzles([], graph, pool, 60);
   for (const p of dealt) {
-    assert.equal(shortestRoute(graph, p.a, p.b).length, parFor(p.n));
-    if (p.par === 2) assert.ok(waysThrough(graph, p.a, p.b) >= MIN_WAYS);
+    assert.equal(shortestRoute(graph, p.a, p.b).length, 2);
+    assert.ok(waysThrough(graph, p.a, p.b) >= MIN_WAYS);
     for (const q of dealt) if (q.n > p.n && q.n - p.n <= ACTOR_GAP) {
       assert.ok(![q.a, q.b].some((id) => id === p.a || id === p.b), `${p.n} and ${q.n} share an actor`);
     }
   }
+});
+
+test("every third puzzle has fewer ways through", () => {
+  const dealt = extendPuzzles([], graph, pool, 60);
+  const mean = (list) => list.reduce((t, p) => t + waysThrough(graph, p.a, p.b), 0) / list.length;
+  assert.ok(mean(dealt.filter((p) => isHard(p.n))) < mean(dealt.filter((p) => !isHard(p.n))));
+});
+
+test("puzzles can still be dealt when nearly every pair links in 2 films", () => {
+  // One big party: every star shares a film with each of four well-billed hosts.
+  const hosts = [-1, -2, -3, -4];
+  const party = pool.flatMap((id) => hosts.map((h, i) => ({ tmdb: id * 10 + i, title: "Party", year: 2000, cast: [id, h] })));
+  const dense = buildGraph([...FILMS, ...party], ACTORS);
+  for (const p of extendPuzzles([], dense, pool, 30)) assert.equal(shortestRoute(dense, p.a, p.b).length, 2);
 });
 
 test("rebuilding keeps published puzzles, and replaces skipped or changed upcoming ones", () => {
@@ -182,7 +196,7 @@ test("rebuilding keeps published puzzles, and replaces skipped or changed upcomi
   const again = extendPuzzles(edited, graph, pool, 12, { firstEditable: 5 });
   assert.deepEqual(again.slice(0, 7), edited.slice(0, 7));
   assert.ok(!again[7].skip && again[7].a !== built[7].a);
-  assert.equal(again[8].par, parFor(9));
+  assert.equal(again[8].par, 2);
 });
 
 test("suggestions come from every film", () => {
