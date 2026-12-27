@@ -2,9 +2,9 @@
 // tests; the browser never runs this, it only reads the finished puzzles.
 //
 // A puzzle is two well-known actors who have never shared a film. It's only accepted if:
-//   - the shortest route takes the number of films set for that day (see parFor)
-//   - there are at least MIN_WAYS different actors to go through on a 2-film day, so it
-//     never hangs on one obscure link
+//   - they can be linked in 2 films (with thousands of films, nearly every pair can)
+//   - there are at least MIN_WAYS well-billed actors to go through, so it never hangs on
+//     one obscure link; every third day is harder, with fewer of them than most pairs have
 //   - neither actor was in a puzzle in the last ACTOR_GAP days
 
 import { mulberry32, distances } from "./core.js";
@@ -26,8 +26,10 @@ export function stars(casts) {
   return [...leads].filter(([, n]) => n >= MIN_LEADS).map(([id]) => id).sort((a, b) => a - b);
 }
 
-/** Films the shortest route should take: 3 on every third day, otherwise 2. */
-export const parFor = (n) => (((n % 3) + 3) % 3 === 0 ? 3 : 2);
+const PAR = 2;
+
+/** Every third day is a harder one. */
+export const isHard = (n) => n % 3 === 0;
 
 /** How many different actors link a and b in two films, counting only well-billed parts. */
 export function waysThrough(graph, a, b) {
@@ -40,12 +42,17 @@ export function waysThrough(graph, a, b) {
 export function dealPuzzle(graph, pool, n, avoid = new Set()) {
   const rand = mulberry32(0xc057a2 + n * 7919);
   const free = pool.filter((id) => !avoid.has(id) && graph.filmsOf.has(id));
-  const par = parFor(n);
   for (let tries = 0; tries < 400; tries++) {
     const a = free[Math.floor(rand() * free.length)];
-    const dist = distances(graph, a, par);
-    const options = free.filter((b) => dist.get(b) === par && (par !== 2 || waysThrough(graph, a, b) >= MIN_WAYS));
-    if (options.length) return { n, a, b: options[Math.floor(rand() * options.length)], par };
+    const dist = distances(graph, a, PAR);
+    const options = free.filter((b) => dist.get(b) === PAR)
+      .map((b) => ({ b, ways: waysThrough(graph, a, b) }))
+      .filter((o) => o.ways >= MIN_WAYS)
+      .sort((x, y) => x.ways - y.ways || x.b - y.b);
+    // The third of the pairs with the fewest ways through are the hard ones.
+    const third = Math.ceil(options.length / 3);
+    const choice = isHard(n) ? options.slice(0, third) : options.slice(third);
+    if (choice.length) return { n, a, b: choice[Math.floor(rand() * choice.length)].b, par: PAR };
   }
   throw new Error(`Couldn't build puzzle ${n}`);
 }
