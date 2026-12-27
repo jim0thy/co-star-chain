@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write # to start the tests
   contents: write
   pages: write
 
@@ -49,5 +50,10 @@ jobs:
           git add -A
           git commit -m "Fetch new casts and build upcoming puzzles"
           git push
-          # Pushes made by this workflow don't trigger a Pages build on their own.
-          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages isn't switched on yet."
+          # Pushes made by this workflow don't start other workflows or a Pages build on their
+          # own: start the full tests, which publish the site if they pass...
+          gh workflow run test.yml --ref main
+          # ...or publish it directly, while Settings > Pages still deploys from the branch.
+          if [ "$(gh api "repos/${{ github.repository }}/pages" -q .build_type)" != "workflow" ]; then
+            gh api -X POST "repos/${{ github.repository }}/pages/builds"
+          fi
