@@ -9,6 +9,7 @@ const {
   newGame, chain, pending, reached, playFilm, coStars, pickCoStar, stepBack, giveUp, markOf, shareText, MAX_TAKES,
 } = await import(`./core.js${v}`);
 
+const { chainPicture } = await import(`./picture.js${v}`);
 const festive = await import(`./festive.js${v}`);
 
 const $ = (id) => document.getElementById(id);
@@ -323,6 +324,9 @@ function renderResults() {
     li.append(...filmDetails(graph.films.get(s.film), { linked: true, detail: `${graph.name(s.from)} with ${graph.name(s.to)}` }));
     return li;
   }));
+  // Drawn ahead of the tap: phones only open the share sheet straight after one.
+  $("picture-share").hidden = !game.solved;
+  if (game.solved) preparePicture();
   startCountdown();
 }
 
@@ -337,6 +341,39 @@ $("share-btn").addEventListener("click", async () => {
     $("share-msg").textContent = "Copied to clipboard";
   } catch (e) {
     if (e?.name !== "AbortError") $("share-msg").textContent = text;
+  }
+});
+
+// ---- the chain as a picture ----
+let picture = null;
+function preparePicture() {
+  picture ??= chainPicture({
+    actors: [puzzle.a, ...chain(game).slice(0, -1).map((t) => t.to), puzzle.b].map((id) => ({ name: graph.name(id), photo: graph.photo(id) })),
+    films: chain(game).map((t) => graph.films.get(t.film)),
+    label,
+    address: "jim0thy.com/co-star-chain",
+  }).then((blob) => new File([blob], `co-star-chain-${label.replace("#", "").toLowerCase()}.png`, { type: "image/png" }));
+  picture.catch(() => { picture = null; }); // so the next tap tries again
+  return picture;
+}
+$("picture-btn").addEventListener("click", async () => {
+  const say = (text) => { $("share-msg").textContent = text; };
+  say("");
+  try {
+    const file = await preparePicture();
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      return;
+    }
+    const a = el("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    say("Picture downloaded");
+  } catch (e) {
+    if (e?.name === "AbortError") return; // closed the share sheet
+    say(e?.name === "NotAllowedError" ? "Your picture is ready. Tap again to share it." : "Couldn't make the picture. Please try again.");
   }
 });
 
