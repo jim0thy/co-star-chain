@@ -9,6 +9,7 @@ import { stars, extendPuzzles, isHard, waysThrough, ACTOR_GAP, MIN_WAYS } from "
 import { slimGraph } from "../scripts/build-puzzles.mjs";
 import { entryFor, starsFrom, starFilms } from "../scripts/fetch-casts.mjs";
 import { currentVersion, computeVersion } from "../scripts/stamp.mjs";
+import { wrapText } from "../src/picture.js";
 import { PUZZLES } from "../src/puzzles.js";
 import { PREVIEWS } from "../src/previews.js";
 import { FILMS, ACTORS } from "../src/graph.js";
@@ -108,6 +109,14 @@ test("share text names both actors and gives nothing else away", () => {
   assert.equal(shareText(small, puzzle, g, "#1", 2, "https://x/"),
     "Co-Star Chain #1  3 takes (shortest 2)\nAnn to Dan\n🔗 🟥🟩🟩\nhttps://x/");
   assert.match(shareText(small, puzzle, giveUp(newGame()), "#1", 2), /X \(shortest 2\)/);
+});
+
+test("long names and titles wrap onto two lines in the shared picture", () => {
+  const fits = (s) => s.length <= 12;
+  assert.deepEqual(wrapText("Night Train", fits), ["Night Train"]);
+  assert.deepEqual(wrapText("The Long Lonely Road", fits), ["The Long", "Lonely Road"]);
+  assert.deepEqual(wrapText("The Long Lonely Road to Nowhere", fits), ["The Long", "Lonely Road…"]);
+  assert.deepEqual(wrapText("Supercalifragilistic", fits), ["Supercalifr…"]);
 });
 
 test("fetched casts are in billing order with each person once", () => {

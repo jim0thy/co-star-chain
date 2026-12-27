@@ -12,6 +12,7 @@ It's a sister to [Missing Movie Vowels](https://github.com/jim0thy/movie-missing
 - **Stepping back** lets you pick a different co-star, or a different film. The take stays spent.
 - **Voice parts count.** So do small ones, if they're in the cast data.
 - **Sharing.** 🟩 a film in the chain, 🟨 one you stepped back from, 🟥 one the actor wasn't in.
+- **Sharing your chain.** Once it's solved, the chain can also be shared (or on a computer, downloaded) as a PNG with its headshots and posters. It has no score on it, and it does show the answer. `src/picture.js` draws it.
 - **Same pair for everyone**, new at 9pm local time. Progress is saved in `localStorage`.
 - **Before launch** (and if the puzzles ever run out), the game plays a practice chain from `src/previews.js`.
 
