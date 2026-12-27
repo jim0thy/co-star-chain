@@ -23,6 +23,10 @@ npm start          # serves on http://localhost:3000
 npm test
 ```
 
+`npm test` checks the rules and the data, and needs nothing installed. `npm run test:browser` plays the real page in desktop Chrome, Android Chrome and iPhone Safari (once first: `npm install && npx playwright install`). The browser tests are in `e2e/`; they never touch the internet.
+
+Both run on every pull request and every change to `main` (`.github/workflows/test.yml`). With Settings → Pages → Source set to "GitHub Actions", the site is only published if they pass.
+
 After changing any site file, run `npm run stamp` so browsers don't mix old and new files (`npm test` fails if you forget).
 
 ## How the puzzles are made
