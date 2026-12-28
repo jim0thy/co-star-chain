@@ -267,7 +267,30 @@ export function shareText(graph, puzzle, game, label, best, url = "") {
 
 // ---------- autocomplete ----------
 
-const plain = (s) => stripAccents(s).toLowerCase().replace(/\s*[&+]\s*/g, " and ").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+/**
+ * British and American spellings read as the same word, so "colour" matches "color" and
+ * "licence" matches "license", whichever the title uses. Only for comparing, never shown.
+ * An unfinished "colou" works too, for suggestions as you type. (Same in every game.)
+ */
+const SPELLINGS = [
+  [/(colo|favo|neighbo|hono|humo|rumo|labo|harbo|armo|savio|behavio|flavo|glamo|vapo|parlo|endeavo|odo|vigo|valo|splendo|savo|clamo|tumo)u(?=r|$)/g, "$1"],
+  [/\b(theat|cent|fib|lit|(?:kilo|centi|milli)?met|somb|spect|calib|sab|lust)re(s?)\b/g, "$1er$2"],
+  [/crystall?i[sz](?=e|i|a)/g, "crystaliz"],
+  [/(apolog|real|organ|recogn|critic|equal|galvan|hypnot|mesmer|woman|civil|terror|vandal|normal|special|memor|fantas|idol|immortal|agon|sympath|harmon|modern|polar|pulver|demon|author|final|summar|emphas|monopol|victim|scandal|visual|global|legal|optim|minim|maxim|util|social|energ|colon|traumat|tantal|neutral|mobil|patron|revolution)is(?=e|i|a)/g, "$1iz"],
+  [/(anal|paral|catal)ys(?=e|i)/g, "$1yz"],
+  [/jewellery/g, "jewelry"],
+  [/(travel|cancel|marvel|level|label|model|signal|rival|duel|fuel|jewel|tunnel|counsel|quarrel|total|shovel|channel|panel)l(?=ed|ing|er|or|ous)/g, "$1"],
+  [/\b(lic|def|off|pret)ence/g, "$1ense"],
+  [/\bpractis/g, "practic"], [/fulfill?/g, "fulfil"], [/skillful/g, "skilful"], [/judgement/g, "judgment"],
+  [/\bgrey/g, "gray"], [/\bmum(s?)\b/g, "mom$1"], [/pyjama/g, "pajama"], [/\btyre/g, "tire"],
+  [/\bcos(?=y|ie)/g, "coz"], [/\bcheque/g, "check"], [/\bkerb/g, "curb"], [/plough/g, "plow"],
+  [/aluminium/g, "aluminum"], [/aeroplane/g, "airplane"], [/moustache/g, "mustache"],
+  [/doughnut/g, "donut"], [/sulph/g, "sulf"], [/\bsceptic/g, "skeptic"], [/manoeuvre/g, "maneuver"],
+  [/catalogue/g, "catalog"], [/\bprogramme(s?)\b/g, "program$1"], [/\baxe\b/g, "ax"], [/\bwhisky/g, "whiskey"],
+];
+export const oneSpelling = (s) => SPELLINGS.reduce((t, [from, to]) => t.replace(from, to), s.toLowerCase());
+
+const plain = (s) => oneSpelling(stripAccents(s).toLowerCase().replace(/\s*[&+]\s*/g, " and ").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim());
 
 /**
  * Titles to suggest while typing a film name, from every film in the list (so the list

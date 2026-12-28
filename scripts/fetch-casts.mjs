@@ -76,7 +76,7 @@ async function mostVoted(count) {
   const out = [];
   for (let page = 1; out.length < count && page <= 500; page++) {
     const { results, total_pages } = await tmdb("discover/movie", {
-      sort_by: "vote_count.desc", include_adult: "false", without_genres: String(DOCUMENTARY), page: String(page),
+      sort_by: "vote_count.desc", language: "en-GB", include_adult: "false", without_genres: String(DOCUMENTARY), page: String(page),
     });
     out.push(...results.filter((r) => r.release_date).map((r) => ({
       tmdb: r.id, title: r.title, year: Number(r.release_date.slice(0, 4)), poster: r.poster_path, stars: starsFrom(r.vote_average),
@@ -106,13 +106,25 @@ export function entryFor(film, data, core, depth = DEPTH) {
   const cast = (data.credits?.cast ?? []).slice().sort((a, b) => a.order - b.order)
     .filter((c) => !seen.has(c.id) && seen.add(c.id)).slice(0, depth);
   const entry = { tmdb: film.tmdb, title: film.title, year: film.year };
-  if (film.alts?.length) entry.alts = film.alts;
+  // film.title is the British title; TMDB's default (data.title) is the American one.
+  const alts = film.alts ?? (data.title && data.title !== film.title ? [data.title] : []);
+  if (alts.length) entry.alts = alts;
   if (film.poster) entry.poster = film.poster;
   if (core) entry.core = true;
   if (data.genres?.some((g) => g.id === ANIMATION)) entry.animated = true;
   entry.full = true;
   entry.cast = cast.map((c) => [c.id, c.name, c.profile_path ?? null]);
   return entry;
+}
+
+/**
+ * Give a stored film its British title, keeping the one it had as another name for it.
+ * Core films keep the title Missing Vowels uses.
+ */
+export function useBritishTitle(entry, title) {
+  if (entry.core || !title || title === entry.title) return;
+  entry.alts = [...new Set([entry.title, ...(entry.alts ?? [])])].filter((t) => t !== title);
+  entry.title = title;
 }
 
 /** One film per line, so weekly changes make readable diffs. */
@@ -147,7 +159,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   // The stars' other films, most-voted first (the game takes the list to be in rough order of fame).
   const people = stars([...have.values()]);
   const credits = await mapLimit(people, 8, async (id) => {
-    try { return starFilms((await tmdb(`person/${id}/movie_credits`)).cast ?? []); } catch (e) { failed++; console.warn(`Skipped actor ${id}: ${e.message}`); return []; }
+    try { return starFilms((await tmdb(`person/${id}/movie_credits`, { language: "en-GB" })).cast ?? []); } catch (e) { failed++; console.warn(`Skipped actor ${id}: ${e.message}`); return []; }
   });
   const others = [...new Map(credits.flat().map((f) => [f.tmdb, f])).values()].sort((a, b) => b.votes - a.votes);
   const missing = others.filter((f) => !have.has(f.tmdb));
@@ -158,6 +170,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const f of [...others, ...voted, ...core]) if (f.stars && have.has(f.tmdb)) have.get(f.tmdb).stars = f.stars;
   // A film that joins the core list after being fetched as an extra keeps its cast.
   for (const f of have.values()) if (coreIds.has(f.tmdb)) f.core = true;
+  for (const f of [...others, ...voted]) if (have.has(f.tmdb)) useBritishTitle(have.get(f.tmdb), f.title);
   // Films already stored are kept, even if they drop off TMDB's list.
   await writeFile(DATA, serialise([...have.values()]));
   console.log(`Wrote ${have.size} films to data/casts.json (${added} fetched, ${failed} failed).`);

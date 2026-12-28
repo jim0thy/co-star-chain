@@ -7,7 +7,7 @@ import {
 } from "../src/core.js";
 import { stars, extendPuzzles, isHard, waysThrough, ACTOR_GAP, MIN_WAYS } from "../src/generate.js";
 import { slimGraph } from "../scripts/build-puzzles.mjs";
-import { entryFor, starsFrom, starFilms } from "../scripts/fetch-casts.mjs";
+import { entryFor, starsFrom, starFilms, useBritishTitle } from "../scripts/fetch-casts.mjs";
 import { currentVersion, computeVersion } from "../scripts/stamp.mjs";
 import { wrapText } from "../src/picture.js";
 import { PUZZLES } from "../src/puzzles.js";
@@ -215,4 +215,26 @@ test("suggestions come from every film", () => {
 test("the release version is stamped (run `npm run stamp`)", async () => {
   const version = await computeVersion();
   assert.deepEqual(await currentVersion(), { html: version, js: version, css: version });
+});
+
+test("suggestions: British and American spellings find the same film, even half typed", () => {
+  const list = [{ tmdb: 1, title: "The Color Purple", year: 1985 }, { tmdb: 2, title: "The Favourite", year: 2018 }, { tmdb: 3, title: "The Equalizer", year: 2014 }];
+  for (const q of ["the colo", "the colou", "the colour", "the colour pur", "the color pur"]) assert.deepEqual(suggestFilms(q, list).map((s) => s.title), ["The Color Purple"], q);
+  assert.equal(suggestFilms("the favorite", list)[0].title, "The Favourite");
+  assert.equal(suggestFilms("the equaliser", list)[0].title, "The Equalizer");
+  const totoro = FILMS.find((f) => f.tmdb === 8392);
+  assert.equal(totoro.title, "My Neighbour Totoro");
+  assert.equal(suggestFilms("my neighbour", FILMS)[0].title, "My Neighbour Totoro");
+});
+
+test("films get their British titles, with the American one still accepted", () => {
+  const e = entryFor({ tmdb: 1, title: "Licence to Wed", year: 2007 }, { title: "License to Wed", credits: { cast: [] } }, false);
+  assert.deepEqual([e.title, e.alts], ["Licence to Wed", ["License to Wed"]]);
+  const stored = { tmdb: 2, title: "Neighbors", year: 2014 };
+  useBritishTitle(stored, "Bad Neighbours");
+  useBritishTitle(stored, "Bad Neighbours"); // every week, with nothing new to do
+  assert.deepEqual(stored, { tmdb: 2, title: "Bad Neighbours", year: 2014, alts: ["Neighbors"] });
+  const core = { tmdb: 3, title: "Se7en", core: true };
+  useBritishTitle(core, "Seven");
+  assert.equal(core.title, "Se7en");
 });
